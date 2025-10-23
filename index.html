@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务器实时监控 - Windows</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        /* 导航按钮组样式 */
+        .navigation-buttons {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .action-button {
+            display: inline-block;
+            padding: 10px 20px;
+            margin: 0 10px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .action-button:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .section {
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            background-color: #fdfdfd;
+        }
+        .section h2 {
+            color: #34495e;
+            margin-top: 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center; /* 垂直居中 */
+            padding: 5px 0;
+            border-bottom: 1px dotted #eee;
+        }
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        .data-label {
+            font-weight: bold;
+            color: #555;
+            flex-shrink: 0; /* 防止被压缩 */
+            margin-right: 15px;
+            width: 120px; /* 固定标签宽度 */
+        }
+        .data-value {
+            color: #007bff;
+            flex-grow: 1; /* 允许值占据剩余空间 */
+            text-align: right;
+            transition: background-color 0.3s ease-in-out; /* 高亮动画 */
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        /* 数据变化高亮效果 */
+        .data-value.highlight {
+            background-color: #ffeb3b; /* 黄色高亮 */
+        }
+
+        /* 进度条样式 */
+        .progress-bar-wrapper {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end; /* 进度条和文本靠右对齐 */
+        }
+        .progress-bar-container {
+            width: 150px; /* 进度条固定宽度 */
+            height: 12px;
+            background-color: #e0e0e0;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-right: 10px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #28a745; /* 绿色填充 */
+            width: 0%; /* 初始宽度 */
+            transition: width 0.5s ease-out; /* 宽度变化动画 */
+            border-radius: 6px;
+        }
+        .progress-bar-text {
+            font-weight: bold;
+            color: #007bff;
+            min-width: 50px; /* 确保文本有足够空间 */
+            text-align: right;
+            transition: background-color 0.3s ease-in-out; /* 高亮动画 */
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        .progress-bar-text.highlight {
+            background-color: #ffeb3b; /* 黄色高亮 */
+        }
+
+
+        .process-list {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .process-list th, .process-list td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .process-list th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .loading-indicator {
+            text-align: center;
+            padding: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+            text-align: center;
+            padding: 15px;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        /* --- 手机端适配 (Media Queries) --- */
+        @media (max-width: 768px) {
+            body {
+                margin: 10px; /* 减小页面边距 */
+            }
+            .container {
+                padding: 15px; /* 减小容器内边距 */
+                border-radius: 0; /* 手机端可选：移除圆角 */
+                box-shadow: none; /* 手机端可选：移除阴影 */
+            }
+            h1 {
+                margin-bottom: 20px;
+            }
+
+            /* 按钮组在手机上垂直堆叠 */
+            .navigation-buttons {
+                display: flex;
+                flex-direction: column; /* 垂直排列 */
+                align-items: stretch; /* 按钮宽度拉伸 */
+                margin-bottom: 20px;
+                padding-bottom: 15px;
+            }
+            .action-button {
+                margin: 5px 0; /* 按钮之间增加垂直间距 */
+                padding: 12px 15px; /* 增加按钮触摸区域 */
+            }
+
+            /* 数据项在手机上垂直堆叠 */
+            .data-item {
+                flex-direction: column; /* 标签和值垂直排列 */
+                align-items: flex-start; /* 左对齐 */
+                padding: 8px 0;
+            }
+            .data-label {
+                width: auto; /* 取消固定宽度 */
+                margin-right: 0;
+                margin-bottom: 5px; /* 标签和值之间增加间距 */
+            }
+            .data-value {
+                text-align: left; /* 值左对齐 */
+                width: 100%; /* 值占据全部宽度 */
+            }
+
+            /* 进度条在手机上调整 */
+            .progress-bar-wrapper {
+                flex-direction: column; /* 进度条和文本垂直排列 */
+                align-items: flex-start; /* 左对齐 */
+                width: 100%; /* 占据全部宽度 */
+            }
+            .progress-bar-container {
+                width: 100%; /* 进度条占据全部宽度 */
+                margin-right: 0;
+                margin-bottom: 5px; /* 进度条和文本之间增加间距 */
+            }
+            .progress-bar-text {
+                text-align: left; /* 文本左对齐 */
+                width: 100%;
+                min-width: auto;
+            }
+
+            /* 进程列表表格在手机上可水平滚动 */
+            #top-processes {
+                overflow-x: auto; /* 允许水平滚动 */
+                -webkit-overflow-scrolling: touch; /* iOS 上的平滑滚动 */
+            }
+            .process-list {
+                min-width: 500px; /* 确保表格有最小宽度以触发滚动 */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Windows 服务器实时监控</h1>
+
+        <!-- 导航按钮组 -->
+        <div class="navigation-buttons">
+            <a href="http://192.168.1.114:8888/jcZPGMuH" target="_blank" class="action-button">宝塔面板后台</a>
+            <a href="https://www.cmiteam.cn" target="_blank" class="action-button">我的博客 (www.cmiteam.cn)</a>
+            <a href="https://www.cmiteam.top" target="_blank" class="action-button">中枢导航 (www.cmiteam.top)</a>
+        </div>
+        <!-- 按钮组结束 -->
+
+        <div class="loading-indicator" id="global-loading">正在加载数据...</div>
+
+        <div class="section">
+            <h2>系统信息</h2>
+            <div class="data-item"><span class="data-label">操作系统:</span> <span id="os-info" class="data-value">加载中...</span></div>
+            <div class="data-item"><span class="data-label">服务器运行时间:</span> <span id="uptime-info" class="data-value">加载中...</span></div>
+            <div class="data-item"><span class="data-label">IP 地址:</span> <span id="ip-address" class="data-value">加载中...</span></div>
+        </div>
+
+        <div class="section">
+            <h2>CPU 使用率</h2>
+            <div class="data-item">
+                <span class="data-label">当前使用率:</span>
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar-container">
+                        <div id="cpu-usage-bar" class="progress-bar-fill"></div>
+                    </div>
+                    <span id="cpu-usage" class="progress-bar-text">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>内存使用率</h2>
+            <div class="data-item"><span class="data-label">总内存:</span> <span id="memory-total" class="data-value">加载中...</span></div>
+            <div class="data-item"><span class="data-label">已使用:</span> <span id="memory-used" class="data-value">加载中...</span></div>
+            <div class="data-item"><span class="data-label">可用内存:</span> <span id="memory-available" class="data-value">加载中...</span></div>
+            <div class="data-item">
+                <span class="data-label">使用率:</span>
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar-container">
+                        <div id="memory-usage-percent-bar" class="progress-bar-fill"></div>
+                    </div>
+                    <span id="memory-usage-percent" class="progress-bar-text">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>磁盘使用率 (C:)</h2>
+            <div class="data-item"><span class="data-label">总空间:</span> <span id="disk-c-total" class="data-value">加载中...</span></div>
+            <div class="data-item"><span class="data-label">已使用:</span> <span id="disk-c-used" class="data-value">加载中...</span></div>
+            <div class="data-item"><span class="data-label">可用空间:</span> <span id="disk-c-free" class="data-value">加载中...</span></div>
+            <div class="data-item">
+                <span class="data-label">使用率:</span>
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar-container">
+                        <div id="disk-c-usage-percent-bar" class="progress-bar-fill"></div>
+                    </div>
+                    <span id="disk-c-usage-percent" class="progress-bar-text">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>占用 CPU 最高的进程 (Top 5)</h2>
+            <div id="top-processes">
+                <p class="loading-indicator">加载中...</p>
+            </div>
+        </div>
+
+        <div id="error-message" class="error" style="display: none;"></div>
+    </div>
+
+    <script>
+        let previousData = {}; // 用于存储上次获取的数据，以便比较和高亮
+        const highlightDuration = 700; // 高亮持续时间（毫秒）
+
+        // 通用更新函数，处理文本内容和高亮动画
+        function updateTextValue(elementId, newValue, isPercentage = false) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+
+            const oldValue = element.textContent;
+            if (oldValue !== newValue) {
+                element.textContent = newValue;
+                element.classList.add('highlight');
+                setTimeout(() => {
+                    element.classList.remove('highlight');
+                }, highlightDuration);
+            }
+
+            if (isPercentage) {
+                // 提取百分比数值，例如 "50.45%" 变为 50.45
+                const percentValue = parseFloat(newValue.replace('%', ''));
+                const progressBarId = elementId + '-bar';
+                const progressBar = document.getElementById(progressBarId);
+                if (progressBar && !isNaN(percentValue)) {
+                    // 确保进度条值在 0-100 之间
+                    progressBar.style.width = `${Math.max(0, Math.min(100, percentValue))}%`;
+                }
+            }
+        }
+
+        async function fetchServerInfo() {
+            const globalLoading = document.getElementById('global-loading');
+            globalLoading.style.display = 'block'; // 显示加载指示器
+
+            try {
+                const response = await fetch('/api.php');
+                const data = await response.json();
+
+                globalLoading.style.display = 'none'; // 隐藏加载指示器
+
+                if (data.error) {
+                    displayError(`后端错误: ${data.error}` + (data.raw_output ? `<br>原始输出: <pre>${data.raw_output}</pre>` : ''));
+                    return;
+                }
+
+                // 更新系统信息
+                updateTextValue('os-info', data.OS || 'N/A');
+                updateTextValue('uptime-info', data.Uptime || 'N/A');
+                updateTextValue('ip-address', data.IPAddress || 'N/A');
+
+                // 更新 CPU 信息
+                updateTextValue('cpu-usage', data.CPUUsage || 'N/A', true);
+
+                // 更新内存信息
+                updateTextValue('memory-total', data.MemoryTotal || 'N/A');
+                updateTextValue('memory-used', data.MemoryUsed || 'N/A');
+                updateTextValue('memory-available', data.MemoryAvailable || 'N/A');
+                updateTextValue('memory-usage-percent', data.MemoryUsagePercent || 'N/A', true);
+
+                // 更新磁盘信息
+                if (data.DiskC) {
+                    updateTextValue('disk-c-total', data.DiskC.Total || 'N/A');
+                    updateTextValue('disk-c-used', data.DiskC.Used || 'N/A');
+                    updateTextValue('disk-c-free', data.DiskC.Free || 'N/A');
+                    updateTextValue('disk-c-usage-percent', data.DiskC.UsagePercent || 'N/A', true);
+                } else {
+                    document.getElementById('disk-c-total').textContent = 'N/A';
+                    document.getElementById('disk-c-used').textContent = 'N/A';
+                    document.getElementById('disk-c-free').textContent = 'N/A';
+                    document.getElementById('disk-c-usage-percent').textContent = 'N/A';
+                    document.getElementById('disk-c-usage-percent-bar').style.width = '0%';
+                }
+
+                // 更新进程列表
+                const topProcessesDiv = document.getElementById('top-processes');
+                // 只有当进程数据发生显著变化时才重新渲染，避免频繁DOM操作
+                const currentProcessesJson = JSON.stringify(data.TopProcesses);
+                if (currentProcessesJson !== JSON.stringify(previousData.TopProcesses)) {
+                    topProcessesDiv.innerHTML = ''; // 清空旧数据
+                    if (data.TopProcesses && data.TopProcesses.length > 0) {
+                        const table = document.createElement('table');
+                        table.className = 'process-list';
+                        table.innerHTML = `
+                            <thead>
+                                <tr>
+                                    <th>进程名</th>
+                                    <th>PID</th>
+                                    <th>CPU (秒)</th>
+                                    <th>内存 (MB)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        `;
+                        const tbody = table.querySelector('tbody');
+                        data.TopProcesses.forEach(process => {
+                            const row = tbody.insertRow();
+                            row.insertCell().textContent = process.ProcessName;
+                            row.insertCell().textContent = process.Id;
+                            row.insertCell().textContent = process['CPU(s)'];
+                            row.insertCell().textContent = process['WorkingSet(MB)'];
+                        });
+                        topProcessesDiv.appendChild(table);
+                    } else {
+                        topProcessesDiv.textContent = '无运行进程信息或加载中...';
+                    }
+                }
+                document.getElementById('error-message').style.display = 'none'; // 成功时隐藏错误信息
+
+                previousData = data; // 更新上次数据
+            } catch (error) {
+                console.error('获取服务器信息时出错:', error);
+                displayError(`无法连接到服务器后端或解析数据: ${error.message}`);
+                globalLoading.style.display = 'none'; // 隐藏加载指示器
+            }
+        }
+
+        // 显示错误信息
+        function displayError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.innerHTML = `<strong>错误:</strong> ${message}`;
+            errorDiv.style.display = 'block';
+        }
+
+        // 页面加载后立即获取信息
+        fetchServerInfo();
+        // 每隔 3 秒刷新一次信息，降低CPU压力
+        setInterval(fetchServerInfo, 3000); // 更新频率改为 3000 毫秒 (3 秒)
+    </script>
+</body>
+</html>
